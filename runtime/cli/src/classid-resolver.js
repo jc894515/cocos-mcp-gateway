@@ -14,7 +14,6 @@
 
 const fs = require('fs');
 const path = require('path');
-const { execSync } = require('child_process');
 const { compressUuid } = require('./id');
 
 const _cache = new Map(); // projectRoot -> Map<className, entry>
@@ -39,31 +38,45 @@ function _findProjectRoot(startPath) {
   throw new Error(`ClassIdResolver: 无法从 "${startPath}" 向上找到项目根`);
 }
 
-/** 扫 .ts 抽取 @ccclass('Name')；一个文件可以多个 */
+/** 扫 .ts 抽取 @ccclass('Name') / @ccclass("Name") / @ccclass(`Name`)；一个文件可以多个 */
 function _extractCcClassNames(src) {
   const names = [];
-  const re = /@ccclass\(\s*['"]([^'"]+)['"]\s*\)/g;
+  const re = /@ccclass\(\s*(['"`])([^'"`]+)\1\s*\)/g;
   let m;
   while ((m = re.exec(src)) !== null) {
-    names.push(m[1]);
+    names.push(m[2]);
   }
   return names;
 }
 
-/** 在 scanDirs 下找所有 .ts（跳过 .d.ts），返回绝对路径数组。 */
+/** 跨平台递归查找 scanDirs 下所有 .ts（跳过 .d.ts、node_modules、.git），返回绝对路径数组。 */
 function _listTsFiles(scanDirs) {
-  const existingDirs = scanDirs.filter((dir) => fs.existsSync(dir));
-  if (existingDirs.length === 0) return [];
-  const roots = existingDirs.map((dir) => `"${dir.replace(/"/g, '\\"')}"`).join(' ');
-  try {
-    const raw = execSync(
-      `find ${roots} -name "*.ts" -not -name "*.d.ts" -type f`,
-      { encoding: 'utf8', maxBuffer: 20 * 1024 * 1024 }
-    );
-    return raw.trim().split('\n').filter(Boolean);
-  } catch (e) {
-    throw new Error(`ClassIdResolver: find 命令失败: ${e.message}`);
+  const results = [];
+  const walk = (dir) => {
+    let entries;
+    try {
+      entries = fs.readdirSync(dir, { withFileTypes: true });
+    } catch (_) {
+      return;
+    }
+    for (const entry of entries) {
+      if (entry.name === 'node_modules' || entry.name === '.git') continue;
+      const fullPath = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        walk(fullPath);
+      } else if (entry.isFile() && entry.name.endsWith('.ts') && !entry.name.endsWith('.d.ts')) {
+        results.push(fullPath);
+      }
+    }
+  };
+
+  for (const dir of scanDirs) {
+    if (fs.existsSync(dir)) {
+      walk(dir);
+    }
   }
+  results.sort();
+  return results;
 }
 
 /** 建 projectRoot 下的 className -> entry 索引。 */

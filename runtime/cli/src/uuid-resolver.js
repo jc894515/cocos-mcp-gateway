@@ -3,7 +3,7 @@
 // 构建 uuid → prefab 磁盘路径 索引，仅扫描一次后缓存于内存。
 //
 // 设计约束：
-//   - 不引入第三方依赖（纯 Node.js fs + path + child_process）
+//   - 不引入第三方依赖（纯 Node.js fs + path，跨平台支持 Windows/macOS/Linux）
 //   - uuid 索引只扫一次，重复调用复用缓存
 //   - 解析失败时明确抛错，不静默降级
 // ============================================================
@@ -12,7 +12,6 @@
 
 const fs = require('fs');
 const path = require('path');
-const { execSync } = require('child_process');
 
 // ─── 模块级缓存 ───────────────────────────────────────────────
 
@@ -60,6 +59,31 @@ function _findProjectRoot(startPath) {
 
 // ─── 内部：扫描并建立索引 ─────────────────────────────────────
 
+/** 跨平台递归收集指定目录下所有 .prefab.meta 文件路径 */
+function _listPrefabMetaFiles(rootDir) {
+  const results = [];
+  const walk = (dir) => {
+    let entries;
+    try {
+      entries = fs.readdirSync(dir, { withFileTypes: true });
+    } catch (_) {
+      return;
+    }
+    for (const entry of entries) {
+      if (entry.name === 'node_modules' || entry.name === '.git') continue;
+      const fullPath = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        walk(fullPath);
+      } else if (entry.isFile() && entry.name.endsWith('.prefab.meta')) {
+        results.push(fullPath);
+      }
+    }
+  };
+  walk(rootDir);
+  results.sort();
+  return results;
+}
+
 /**
  * 扫描 projectRoot/assets/ 下所有 .prefab.meta，建立 uuid → absolutePath 映射
  *
@@ -73,17 +97,7 @@ function _buildIndex(projectRoot) {
     throw new Error(`UuidResolver: assets 目录不存在: ${assetsDir}`);
   }
 
-  // 用 find 命令比 Node 递归快，且无需手写 readdir 递归
-  let metaFiles;
-  try {
-    const raw = execSync(
-      `find "${assetsDir}" -name "*.prefab.meta" -type f`,
-      { encoding: 'utf8', maxBuffer: 10 * 1024 * 1024 }
-    );
-    metaFiles = raw.trim().split('\n').filter(Boolean);
-  } catch (e) {
-    throw new Error(`UuidResolver: find 命令失败: ${e.message}`);
-  }
+  const metaFiles = _listPrefabMetaFiles(assetsDir);
 
   const index = new Map();
 
