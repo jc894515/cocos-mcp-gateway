@@ -50,13 +50,14 @@ function execAddNode(prefabData, op) {
   const nodeFileId = uniqueFileId(baseSeed, existingFileIds);
   const uitFileId = uniqueFileId(`${baseSeed}#uit`, existingFileIds);
 
-  const prefabInfoId = newNodeId + 1;
+  const isSceneNormalNode = !!prefabData.isScene && !isStub(elements, parentNode);
+  const prefabInfoId = isSceneNormalNode ? null : newNodeId + 1;
   let componentIds = [];
   const newObjects = [];
 
   if (Array.isArray(nodeSpec.components) && nodeSpec.components.includes('UITransform')) {
-    const uitId = newNodeId + 2;
-    const uitPrefabInfoId = newNodeId + 3;
+    const uitId = isSceneNormalNode ? newNodeId + 1 : newNodeId + 2;
+    const uitPrefabInfoId = isSceneNormalNode ? null : newNodeId + 3;
     componentIds = [uitId];
 
     const uitObj = makeUITransform({
@@ -66,10 +67,15 @@ function execAddNode(prefabData, op) {
       anchor: nodeSpec.anchor || [0.5, 0.5],
       prefabInfoId: uitPrefabInfoId,
     });
-    const uitCpi = makeCompPrefabInfo(uitFileId);
-
-    newObjects.push(uitObj);
-    newObjects.push(uitCpi);
+    if (isSceneNormalNode) {
+      uitObj.__prefab = null;
+      uitObj._id = uitFileId;
+      newObjects.push(uitObj);
+    } else {
+      const uitCpi = makeCompPrefabInfo(uitFileId);
+      newObjects.push(uitObj);
+      newObjects.push(uitCpi);
+    }
   }
 
   const lpos = nodeSpec.lpos || [0, 0, 0];
@@ -83,16 +89,22 @@ function execAddNode(prefabData, op) {
     prefabId: prefabInfoId,
   });
 
-  const newPrefabInfoObj = makePrefabInfo({
-    rootId,
-    fileId: nodeFileId,
-    assetId: 0,
-    nestedPrefabInstanceRoots: null,
-  });
+  if (isSceneNormalNode) {
+    newNodeObj._id = nodeFileId;
+    elements.push(newNodeObj);
+    for (const o of newObjects) elements.push(o);
+  } else {
+    const newPrefabInfoObj = makePrefabInfo({
+      rootId,
+      fileId: nodeFileId,
+      assetId: 0,
+      nestedPrefabInstanceRoots: null,
+    });
 
-  elements.push(newNodeObj);
-  elements.push(newPrefabInfoObj);
-  for (const o of newObjects) elements.push(o);
+    elements.push(newNodeObj);
+    elements.push(newPrefabInfoObj);
+    for (const o of newObjects) elements.push(o);
+  }
 
   if (isStub(elements, parentNode)) {
     const prefabRef = parentNode._prefab;

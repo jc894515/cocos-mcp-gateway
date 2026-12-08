@@ -12,10 +12,11 @@ function fail(message) {
 
 const args = process.argv.slice(2);
 const dryRun = args.includes('--dry-run');
+const update = args.includes('--update');
 const projectArg = args.find(arg => !arg.startsWith('-'));
 
 if (!projectArg) {
-  fail('用法: cocos-mcp-connect <Cocos 项目根目录> [--dry-run]');
+  fail('用法: cocos-mcp-connect <Cocos 项目根目录> [--update] [--dry-run]');
 }
 
 const projectRoot = fs.realpathSync(path.resolve(projectArg));
@@ -59,6 +60,34 @@ function findInstalledExtension() {
   return '';
 }
 
+function replaceEditorBridgeAtomically(sourceDir, destDir) {
+  const parentDir = path.dirname(destDir);
+  const baseName = path.basename(destDir);
+  const nonce = `${process.pid}-${Date.now()}`;
+  const staging = path.join(parentDir, `.${baseName}.staging-${nonce}`);
+  const backup = path.join(parentDir, `.${baseName}.backup-${nonce}`);
+
+  try {
+    copyEditorBridge(sourceDir, staging);
+    fs.renameSync(destDir, backup);
+    try {
+      fs.renameSync(staging, destDir);
+    } catch (error) {
+      if (fs.existsSync(backup) && !fs.existsSync(destDir)) {
+        fs.renameSync(backup, destDir);
+      }
+      throw error;
+    }
+    if (fs.existsSync(backup)) {
+      fs.rmSync(backup, { recursive: true, force: true });
+    }
+  } finally {
+    if (fs.existsSync(staging)) {
+      fs.rmSync(staging, { recursive: true, force: true });
+    }
+  }
+}
+
 if (!hasEditorBridge(snapshot)) {
   fail(`共享扩展快照不完整: ${snapshot}`);
 }
@@ -68,7 +97,22 @@ if (installedExtension) {
   if (!fs.existsSync(path.join(installedExtension, 'main.js'))) {
     fail(`已安装扩展缺少 main.js: ${installedExtension}`);
   }
-  process.stdout.write(`项目已接入 Cocos MCP 3.8.x Editor Bridge，未覆盖现有扩展:\n  ${installedExtension}\n`);
+  if (!update) {
+    process.stdout.write(
+      `项目已接入 Cocos MCP 3.8.x Editor Bridge，未覆盖现有扩展:\n  ${installedExtension}\n` +
+      '提示：如需覆盖更新到最新版，请追加 --update 参数。\n'
+    );
+    process.exit(0);
+  }
+  if (dryRun) {
+    process.stdout.write(`[dry-run] 将更新项目 Editor Bridge:\n  ${snapshot}\n  -> ${installedExtension}\n`);
+    process.exit(0);
+  }
+  replaceEditorBridgeAtomically(snapshot, installedExtension);
+  process.stdout.write(
+    `已更新 Cocos MCP 项目 Editor Bridge:\n  ${installedExtension}\n` +
+    '请在 Cocos Creator 扩展管理器中重新加载 cc-3-8-x-mcp（或调用 local_reload_package / 重启编辑器）使其生效。\n'
+  );
   process.exit(0);
 }
 

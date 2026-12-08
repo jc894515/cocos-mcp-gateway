@@ -43,6 +43,22 @@ test('CLI installer installs a standalone Editor Bridge and preserves existing i
   const rerun = execFileSync(process.execPath, [installer, project], { encoding: 'utf8' });
   assert.match(rerun, /未覆盖现有扩展/);
   assert.equal(fs.readFileSync(marker, 'utf8'), 'keep');
+
+  // --update --dry-run 仅预演不覆盖
+  const dryUpdate = execFileSync(process.execPath, [installer, project, '--update', '--dry-run'], { encoding: 'utf8' });
+  assert.match(dryUpdate, /\[dry-run\] 将更新项目 Editor Bridge/);
+  assert.equal(fs.readFileSync(marker, 'utf8'), 'keep');
+
+  // --update 原子替换旧版文件并同步最新快照
+  const bridgeFile = path.join(target, 'server', 'editor-bridge.js');
+  fs.writeFileSync(bridgeFile, '// outdated bridge\n');
+  const updated = execFileSync(process.execPath, [installer, project, '--update'], { encoding: 'utf8' });
+  assert.match(updated, /已更新 Cocos MCP 项目 Editor Bridge/);
+  assert.equal(fs.existsSync(marker), false);
+  assert.equal(
+    fs.readFileSync(bridgeFile, 'utf8'),
+    fs.readFileSync(path.join(root, 'extension', 'server', 'editor-bridge.js'), 'utf8')
+  );
 });
 
 test('sync puts CLI and router only in runtime, even when the development source contains both', t => {

@@ -5,6 +5,7 @@ const { parsePrefab } = require('./parse.js');
 const { writePrefab } = require('./write.js');
 const { editPrefab } = require('./editor/index.js');
 const { queryPrefab } = require('./query/index.js');
+const { createPrefab } = require('./create-prefab.js');
 const { setOverrideProperty, listOverrides } = require('./overrides.js');
 const { deterministicUUID, deterministicFileId, createFileIdGenerator } = require('./id.js');
 const primitives = require('./primitives.js');
@@ -16,6 +17,7 @@ module.exports = {
   writePrefab,
   editPrefab,
   queryPrefab,
+  createPrefab,
   parseAnimation,
   queryAnimation,
   editAnimation,

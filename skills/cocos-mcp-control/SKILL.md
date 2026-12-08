@@ -16,7 +16,7 @@ description: 连接和控制当前工作区对应的 Cocos Creator 项目。处�
 
 ## 选择入口
 
-- `.prefab`、`.anim` 的结构化查询与修改：优先使用全局 `prefab_query`、`prefab_edit`、`prefab_batch`；路径必须为绝对路径。
+- `.prefab`、`.scene`、`.anim` 的结构化查询与修改：优先使用全局 `prefab_query`、`prefab_edit`、`prefab_batch`、`prefab_create`；路径必须为绝对路径，`prefab_edit` / `prefab_batch` / `prefab_create` 均支持 `dryRun: true` 预演。
 - 场景运行态、AssetDB、预览和编辑器状态：优先使用 Gateway 的固定项目入口；客户端已注入且与目标匹配的 `<shortName>__*` 工具也可使用。不得将过期前缀自动映射到其他项目。
 - 项目扩展的 `/bridge` 是 Gateway 私有协议；不要直接调用、不要把它注册成 MCP Server，也不要输出注册记录里的 token。
 - 浏览器中的真实交互：先用 MCP 获取预览 URL，再交给可用的浏览器工具。

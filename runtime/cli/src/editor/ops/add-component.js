@@ -42,6 +42,7 @@ function execAddComponent(prefabData, op) {
   const existingFileIds = collectExistingFileIds(elements);
   const compFileId = uniqueFileId(`${seed}#addComp#${componentType}`, existingFileIds);
 
+  const isSceneComp = !!prefabData.isScene && !node._prefab;
   const compId = elements.length;
   const cpiId = compId + 1;
 
@@ -53,16 +54,17 @@ function execAddComponent(prefabData, op) {
       __editorExtras__: {},
       node: ref(nodeId),
       _enabled: true,
-      __prefab: ref(cpiId),
-      _id: '',
+      __prefab: isSceneComp ? null : ref(cpiId),
+      _id: isSceneComp ? compFileId : '',
     },
     props && typeof props === 'object' ? props : {}
   );
 
-  const cpiObj = makeCompPrefabInfo(compFileId);
-
   elements.push(compObj);
-  elements.push(cpiObj);
+  if (!isSceneComp) {
+    const cpiObj = makeCompPrefabInfo(compFileId);
+    elements.push(cpiObj);
+  }
 
   if (!Array.isArray(node._components)) {
     node._components = [];

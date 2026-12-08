@@ -43,20 +43,29 @@ function parsePrefab(filePath) {
   // 同时校验数组长度
   const idIndex = elements; // 直接按下标访问即可
 
-  // 找 cc.Prefab 资产头（通常在 index 0），取 rootId
+  // 找 cc.Prefab（data.__id__）或 cc.SceneAsset（scene.__id__）资产头，取 rootId
   let rootId = -1;
+  let assetKind = null;
   for (let i = 0; i < elements.length; i++) {
     const el = elements[i];
     if (el && typeof el === 'object' && el.__type__ === 'cc.Prefab') {
       if (el.data && typeof el.data.__id__ === 'number') {
         rootId = el.data.__id__;
+        assetKind = 'prefab';
+      }
+      break;
+    }
+    if (el && typeof el === 'object' && el.__type__ === 'cc.SceneAsset') {
+      if (el.scene && typeof el.scene.__id__ === 'number') {
+        rootId = el.scene.__id__;
+        assetKind = 'scene';
       }
       break;
     }
   }
 
   if (rootId < 0) {
-    throw new Error(`parsePrefab: 未找到 cc.Prefab 头或 data.__id__（${filePath}）`);
+    throw new Error(`parsePrefab: 未找到 cc.Prefab（data.__id__）或 cc.SceneAsset（scene.__id__）头（${filePath}）`);
   }
 
   // ─── 辅助：按 __id__ 解引用 ───────────────────────────────
@@ -153,6 +162,8 @@ function parsePrefab(filePath) {
     raw,
     elements,
     rootId,
+    assetKind,
+    isScene: assetKind === 'scene',
     // 解析结果可直接交给 overrides/nested helpers 使用；调用方不应再被迫
     // 手工补一遍来源路径。editPrefab 仍可用 options.projectRoot 覆盖它。
     resolverStartPath: filePath,

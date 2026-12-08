@@ -94,6 +94,7 @@ const T = {
   labelNode: 'string',
   spriteNode: 'string',
   subNode: 'any', // string | string[]
+  opacity: 'number',
 };
 
 // 每个 op 的字段白名单（含必填 + 可选；'op' 隐含必填）
@@ -130,6 +131,7 @@ const SCHEMAS = {
   'set-richtext':            { required: ['node'],                                 optional: ['text', 'maxWidth', 'fontSize', 'lineHeight'] },
   'set-sprite':              { required: ['node'],                                 optional: ['sizeMode', 'type', 'grayscale', 'trim'] },
   'set-node-color':          { required: ['node'],                                 optional: ['r', 'g', 'b', 'a'] },
+  'set-opacity':             { required: ['node', 'opacity'],                      optional: [] },
   'remap-assets':             { required: ['assetMap'], optional: ['fileIdMap'] },
   'unpack-nested-prefab':    { required: ['node'], optional: [] },
   'replace-nested-prefab':   { required: ['target', 'prefabUuid'],                 optional: ['clearOverrides'] },

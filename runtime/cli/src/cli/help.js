@@ -83,7 +83,8 @@ Component shortcuts（组件快捷 op，多字段一次设置）:
   set-richtext  node + text?/maxWidth?/fontSize?/lineHeight?
   set-sprite    node + sizeMode?/type?/grayscale?/trim?（换图用 set-sprite-frame）
                   type: 0=SIMPLE 1=SLICED 2=TILED 3=FILLED 4=MESH
-  set-node-color node + r?/g?/b?/a?（0-255）
+  set-node-color node + r?/g?/b?/a?（0-255，修改渲染组件 _color）
+  set-opacity   node + opacity（0-255，自动挂载/修改 cc.UIOpacity._opacity）
 
 节点定位三种形式（适用所有 op 的 node/parent/target/source/refNode）：
   "name"  /  { id: N }  /  { path: "Canvas/Main/itemList" }

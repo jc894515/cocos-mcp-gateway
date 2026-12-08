@@ -79,12 +79,12 @@ function _listTsFiles(scanDirs) {
   return results;
 }
 
-/** 建 projectRoot 下的 className -> entry 索引。 */
+/** 建 projectRoot 下的 className -> entry 索引（全量扫描 assets/ 与 extensions/）。 */
 function _buildIndex(projectRoot) {
-  const scriptsDir = path.join(projectRoot, 'assets', 'scripts');
-  const scanDirs = fs.existsSync(scriptsDir)
-    ? [scriptsDir, path.join(projectRoot, 'extensions')]
-    : [path.join(projectRoot, 'assets'), path.join(projectRoot, 'extensions')];
+  const scanDirs = [
+    path.join(projectRoot, 'assets'),
+    path.join(projectRoot, 'extensions'),
+  ];
 
   const tsFiles = _listTsFiles(scanDirs);
   const index = new Map();

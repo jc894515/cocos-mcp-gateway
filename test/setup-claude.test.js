@@ -18,9 +18,9 @@ test('Claude dry-run 同时声明个人 Skill 与用户级 MCP', () => {
 
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /\[skill\].*cocos-mcp-control/);
-  assert.match(result.stdout, /claude mcp remove cocos --scope user/);
-  assert.match(result.stdout, /claude mcp add --scope user cocos -- node/);
-  assert.match(result.stdout, /runtime\/router\/bin\.js/);
+  assert.match(result.stdout, /claude(?:\.cmd)? mcp remove cocos --scope user/);
+  assert.match(result.stdout, /claude(?:\.cmd)? mcp add --scope user cocos -- node/);
+  assert.match(result.stdout, /runtime[\\/]router[\\/]bin\.js/);
 });
 
 test('Claude 安装器可以迁移旧版失效 Skill 符号链接', () => {
@@ -31,10 +31,14 @@ test('Claude 安装器可以迁移旧版失效 Skill 符号链接', () => {
   const fakeBin = path.join(temp, 'bin');
   fs.mkdirSync(skillsRoot, { recursive: true });
   fs.mkdirSync(fakeBin, { recursive: true });
-  fs.symlinkSync(
-    path.join(temp, 'missing', 'cocos-mcp', 'skills', 'cocos-mcp-control'),
-    target
-  );
+  const missingDir = path.join(temp, 'missing', 'cocos-mcp', 'skills', 'cocos-mcp-control');
+  if (process.platform === 'win32') {
+    fs.mkdirSync(missingDir, { recursive: true });
+    fs.symlinkSync(missingDir, target, 'junction');
+    fs.rmSync(missingDir, { recursive: true, force: true });
+  } else {
+    fs.symlinkSync(missingDir, target);
+  }
 
   const fakeClaude = path.join(fakeBin, process.platform === 'win32' ? 'claude.cmd' : 'claude');
   fs.writeFileSync(

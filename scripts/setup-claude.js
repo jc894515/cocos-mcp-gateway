@@ -105,8 +105,9 @@ if (dryRun) {
 }
 
 installSkill();
-spawnSync(claude, removeArgs, { stdio: 'ignore' });
-const result = spawnSync(claude, addArgs, { stdio: 'inherit' });
+const spawnOpts = process.platform === 'win32' ? { shell: true } : {};
+spawnSync(claude, removeArgs, { ...spawnOpts, stdio: 'ignore' });
+const result = spawnSync(claude, addArgs, { ...spawnOpts, stdio: 'inherit' });
 if (result.error) {
   process.stderr.write(`Error: ${result.error.message}\n`);
   process.exit(1);

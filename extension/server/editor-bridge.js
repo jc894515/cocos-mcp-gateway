@@ -68,6 +68,31 @@ function safeTokenEquals(actual, token) {
         && crypto.timingSafeEqual(actualBuffer, expectedBuffer);
 }
 
+function validateToolArguments(tool, args) {
+    var schema = tool && tool.inputSchema;
+    if (!schema || typeof schema !== 'object') return null;
+    var required = Array.isArray(schema.required) ? schema.required : [];
+    var properties = schema.properties && typeof schema.properties === 'object' ? schema.properties : {};
+    var knownKeys = Object.keys(properties);
+    var safeArgs = args && typeof args === 'object' && !Array.isArray(args) ? args : {};
+    var receivedKeys = Object.keys(safeArgs);
+
+    var missing = [];
+    for (var i = 0; i < required.length; i++) {
+        var key = required[i];
+        var val = safeArgs[key];
+        if (val === undefined || val === null || val === '') {
+            missing.push(key);
+        }
+    }
+
+    if (missing.length > 0) {
+        return '参数校验失败：缺少必填字段 "' + missing.join('", "') + '"' +
+            '（已传入: [' + receivedKeys.join(', ') + ']，已知参数: [' + knownKeys.join(', ') + ']）';
+    }
+    return null;
+}
+
 function createEditorBridge(options) {
     options = options || {};
     var name = options.name || 'cocos-mcp-editor-bridge';
@@ -117,7 +142,15 @@ function createEditorBridge(options) {
                     });
                 }
                 try {
-                    var result = await tool.handler(params.arguments || {});
+                    var callArgs = params.arguments || {};
+                    var validationError = validateToolArguments(tool, callArgs);
+                    if (validationError) {
+                        return response(message.id, {
+                            content: [textContent('[' + params.name + '] Error: ' + validationError)],
+                            isError: true,
+                        });
+                    }
+                    var result = await tool.handler(callArgs);
                     return response(message.id, normalizeToolResult(result));
                 } catch (e) {
                     return response(message.id, {

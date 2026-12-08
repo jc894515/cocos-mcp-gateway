@@ -43,6 +43,7 @@ const { execSetLayout } = require('./ops/set-layout.js');
 const { execSetRichText } = require('./ops/set-richtext.js');
 const { execSetSprite } = require('./ops/set-sprite.js');
 const { execSetNodeColor } = require('./ops/set-node-color.js');
+const { execSetOpacity } = require('./ops/set-opacity.js');
 const { execReplaceNestedPrefab } = require('./ops/replace-nested-prefab.js');
 const { execAddNestedPrefab } = require('./ops/add-nested-prefab.js');
 const { execAddSpineSocket } = require('./ops/add-spine-socket.js');
@@ -82,6 +83,7 @@ const OP_HANDLERS = {
   'set-richtext': execSetRichText,
   'set-sprite': execSetSprite,
   'set-node-color': execSetNodeColor,
+  'set-opacity': execSetOpacity,
   'replace-nested-prefab': execReplaceNestedPrefab,
   'add-nested-prefab': execAddNestedPrefab,
   'add-spine-socket': execAddSpineSocket,

@@ -132,8 +132,8 @@ function resolveNode(prefabData, nodeSelector, opDesc) {
     if (typeof nodeSelector.id === 'number') {
       const nodeId = nodeSelector.id;
       const node = elements[nodeId];
-      if (!node || node.__type__ !== 'cc.Node') {
-        throw new Error(`editPrefab [${opDesc}]: __id__ ${nodeId} 不是有效 cc.Node`);
+      if (!node || (node.__type__ !== 'cc.Node' && node.__type__ !== 'cc.Scene')) {
+        throw new Error(`editPrefab [${opDesc}]: __id__ ${nodeId} 不是有效 cc.Node 或 cc.Scene`);
       }
       return { node, nodeId };
     }
